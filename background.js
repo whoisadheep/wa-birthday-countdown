@@ -1,4 +1,4 @@
-importScripts("shared.js");
+importScripts("templates.js", "shared.js");
 
 const WA = globalThis.WABirthday;
 const WA_URL_PATTERN = "https://web.whatsapp.com/*";

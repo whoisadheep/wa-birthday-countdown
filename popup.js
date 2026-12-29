@@ -46,6 +46,7 @@
     testCancelBtn: document.getElementById("testCancelBtn"),
     finalMessageInput: document.getElementById("finalMessageInput"),
     templatesInput: document.getElementById("templatesInput"),
+    templateCount: document.getElementById("templateCount"),
     milestonesInput: document.getElementById("milestonesInput"),
     emojisInput: document.getElementById("emojisInput"),
     resetTemplatesBtn: document.getElementById("resetTemplatesBtn"),
@@ -145,11 +146,18 @@
     els.templatesInput.value = cfg.templatesText;
     els.milestonesInput.value = cfg.milestonesText;
     els.emojisInput.value = cfg.emojisText;
+    updateTemplateCount();
+  }
+
+  function updateTemplateCount() {
+    const count = WA.parseTemplates(els.templatesInput.value).length;
+    els.templateCount.textContent = `(${count} line${count === 1 ? "" : "s"})`;
   }
 
   function scheduleSaveConfig() {
     els.saveState.textContent = "Saving...";
     appConfig = readConfigFromForm();
+    updateTemplateCount();
     renderIdleSummary();
     renderPreview();
 

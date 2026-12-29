@@ -11,7 +11,7 @@
   const CONFIG_KEY = "waBirthdayConfigV1";
   const ALARM_NAME = "wa-birthday-tick";
 
-  const DEFAULT_TEMPLATES = [
+  const LEGACY_DEFAULT_TEMPLATES = [
     "{n} {unit} left!! {emoji}",
     "Tick tock... {n} {unit} to go until {name}'s day {emoji}",
     "Just {n} {unit} left. No pressure, start practicing your birthday smile {emoji}",
@@ -30,6 +30,18 @@
     "Current mood: watching the clock for {n} more {unit} {emoji}"
   ];
 
+  const LEGACY_DEFAULT_TEMPLATES_TEXT = LEGACY_DEFAULT_TEMPLATES.join("\n");
+  const LEGACY_DEFAULT_EMOJIS = "🎂 🎉 🥳 ✨ 💖 🎈 🍰 🎊 💫 🎁 🫶 🥂 🌟 🔥";
+
+  const loadedTemplates =
+    Array.isArray(global.WABirthdayDefaultTemplates) && global.WABirthdayDefaultTemplates.length > 0
+      ? global.WABirthdayDefaultTemplates
+      : typeof require === "function"
+        ? require("./templates.js")
+        : LEGACY_DEFAULT_TEMPLATES;
+
+  const DEFAULT_TEMPLATES = loadedTemplates;
+
   const DEFAULT_MILESTONES = [
     "100: It officially begins!! {n} {unit} left until {name}'s birthday 🎉🔥",
     "75: Three-quarters of the way from 100 — {n} {unit} left {emoji}",
@@ -44,7 +56,8 @@
     "1: {n} {unit} LEFT!! Here we go!! 🚀🎂"
   ];
 
-  const DEFAULT_EMOJIS = "🎂 🎉 🥳 ✨ 💖 🎈 🍰 🎊 💫 🎁 🫶 🥂 🌟 🔥";
+  const DEFAULT_EMOJIS =
+    "🎂 🎉 🥳 ✨ 💖 🎈 🍰 🎊 💫 🎁 🫶 🥂 🌟 🔥 🎀 🌸 👑 🦋 🍓 🧁 💅 🪩 💌 🌷 💕 🍭 🍾 🤍";
 
   const DEFAULT_FINAL_MESSAGE =
     "HAPPY BIRTHDAY {name}!! 🎂🥳🎉\nHope this year brings you ridiculous amounts of joy, good food, and everything you've been wishing for ✨💖";
@@ -126,16 +139,27 @@
       ? targetNum
       : defaults.targetTimestamp;
 
+    const rawTemplatesText =
+      typeof src.templatesText === "string" ? src.templatesText : defaults.templatesText;
+    // Seamlessly upgrade untouched 16-line default installs to the new 700-template pack
+    const templatesText =
+      rawTemplatesText.replace(/\r\n/g, "\n").trim() === LEGACY_DEFAULT_TEMPLATES_TEXT
+        ? defaults.templatesText
+        : rawTemplatesText;
+
+    const rawEmojisText = typeof src.emojisText === "string" ? src.emojisText : defaults.emojisText;
+    const emojisText =
+      rawEmojisText.trim() === LEGACY_DEFAULT_EMOJIS ? defaults.emojisText : rawEmojisText;
+
     return {
       targetTimestamp,
       startMinutes,
       startFromNow: Boolean(src.startFromNow),
       friendName: typeof src.friendName === "string" ? src.friendName.trim().slice(0, 60) : "",
-      templatesText:
-        typeof src.templatesText === "string" ? src.templatesText : defaults.templatesText,
+      templatesText,
       milestonesText:
         typeof src.milestonesText === "string" ? src.milestonesText : defaults.milestonesText,
-      emojisText: typeof src.emojisText === "string" ? src.emojisText : defaults.emojisText,
+      emojisText,
       finalMessage:
         typeof src.finalMessage === "string" ? src.finalMessage : defaults.finalMessage,
       shuffleTemplates:
@@ -288,6 +312,7 @@
     } else {
       out = out.replace(/\{name\}'s/g, "your");
       out = out.replace(/\{name\}’s/g, "your");
+      out = out.replace(/,\s*\{name\}(?=[!.,?\s]|$)/g, "");
       out = out.replace(/\s+\{name\}(?=[!.,?\s]|$)/g, "");
       out = out.replace(/\{name\}/g, "friend");
     }

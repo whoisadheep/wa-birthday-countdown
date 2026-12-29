@@ -35,6 +35,7 @@
         "https://web.whatsapp.com/*"
       ],
       "js": [
+        "templates.js",
         "shared.js",
         "content.js"
       ],
