@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WA Birthday Countdown</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <img src="icons/icon48.png" alt="" class="brand-icon" />
+          <div>
+            <h1>WA Birthday Countdown</h1>
+            <p class="subtitle">WhatsApp Web scheduler</p>
+          </div>
+        </div>
+        <span id="statusBadge" class="status-badge idle">Idle</span>
+      </header>
+
+      <!-- Alert / Inline Feedback -->
+      <div id="feedbackBanner" class="banner hidden" role="alert"></div>
+
+      <!-- Active Run / Chat Hero Card -->
+      <section id="heroCard" class="hero-card">
+        <div class="hero-top">
+          <div class="chat-indicator">
+            <span id="chatDot" class="dot neutral"></span>
+            <span id="chatLabel" class="chat-label">Checking WhatsApp Web...</span>
+          </div>
+          <button id="refreshChatBtn" type="button" class="link-btn" title="Refresh chat detection">
+            Refresh
+          </button>
+        </div>
+
+        <!-- Idle schedule summary -->
+        <div id="idleSummary" class="idle-summary">
+          <span id="scheduleWindowText">Set a target time to begin</span>
+        </div>
+
+        <!-- Active progress readout -->
+        <div id="activeStats" class="active-stats hidden">
+          <div class="timer-row">
+            <div>
+              <div id="nextEventLabel" class="micro-label">Next message</div>
+              <div id="countdownClock" class="clock">--:--</div>
+            </div>
+            <div class="progress-meta">
+              <div class="micro-label">Progress</div>
+              <div id="progressText" class="progress-text">0 / 101</div>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div id="nextPreviewLine" class="next-preview"></div>
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab active" data-tab="setup" role="tab" aria-selected="true" type="button">
+          Setup
+        </button>
+        <button class="tab" data-tab="messages" role="tab" aria-selected="false" type="button">
+          Messages
+        </button>
+        <button class="tab" data-tab="log" role="tab" aria-selected="false" type="button">
+          Log <span id="logCount" class="tab-count">0</span>
+        </button>
+      </nav>
+
+      <!-- SETUP PANEL -->
+      <main class="panels">
+        <section id="panel-setup" class="panel active" role="tabpanel">
+          <div class="field">
+            <div class="field-header">
+              <label for="targetInput">Birthday target time</label>
+              <div class="quick-pills">
+                <button type="button" id="setMidnightBtn" class="pill-btn">Tonight 12 AM</button>
+                <button type="button" id="setQuickTestBtn" class="pill-btn">+3m test</button>
+              </div>
+            </div>
+            <input id="targetInput" type="datetime-local" />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="startMinutesInput">Start from (mins left)</label>
+              <input id="startMinutesInput" type="number" min="1" max="1440" step="1" />
+              <label class="toggle-row inline-toggle">
+                <input id="startFromNowToggle" type="checkbox" />
+                <span id="startFromNowLabel">Count from now</span>
+              </label>
+            </div>
+            <div class="field">
+              <label for="friendNameInput">Friend's name</label>
+              <input id="friendNameInput" type="text" maxlength="60" placeholder="Optional (for {name})" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="jitterInput">Random delay (0–10s)</label>
+              <input id="jitterInput" type="number" min="0" max="10" step="1" />
+              <span class="hint">0s on the final 0m wish</span>
+            </div>
+            <div class="toggles-col">
+              <label class="toggle-row">
+                <input id="shuffleToggle" type="checkbox" />
+                <span>Shuffle messages</span>
+              </label>
+              <label class="toggle-row">
+                <input id="dryRunToggle" type="checkbox" />
+                <span>Dry run (no sending)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="startBtn" type="button" class="btn primary full">
+              Start countdown
+            </button>
+            <div id="runningActions" class="running-actions hidden">
+              <button id="pauseResumeBtn" type="button" class="btn secondary">Pause</button>
+              <button id="stopBtn" type="button" class="btn danger-ghost">Stop</button>
+            </div>
+          </div>
+
+          <!-- Safe 2-step test send -->
+          <div class="test-box">
+            <div id="testIdleRow" class="test-row">
+              <span class="hint">Test on <strong>Message yourself</strong> first before starting.</span>
+              <button id="testPromptBtn" type="button" class="btn ghost-sm">Send 1 test</button>
+            </div>
+            <div id="testConfirmRow" class="test-confirm hidden">
+              <span id="testConfirmText" class="confirm-text">Send a test message now?</span>
+              <div class="confirm-btns">
+                <button id="testSendBtn" type="button" class="btn primary-sm">Send</button>
+                <button id="testCancelBtn" type="button" class="btn ghost-sm">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <p class="footer-note">
+            Keep the WhatsApp Web tab open and your laptop plugged in. Screen wake lock stays on while active.
+          </p>
+        </section>
+
+        <!-- MESSAGES PANEL -->
+        <section id="panel-messages" class="panel" role="tabpanel">
+          <div class="field">
+            <div class="field-header">
+              <label for="finalMessageInput">Final birthday wish (at 0m)</label>
+              <span id="saveState" class="save-state">Saved</span>
+            </div>
+            <textarea id="finalMessageInput" rows="3"></textarea>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="templatesInput">Rotating lines (one per line)</label>
+              <button id="resetTemplatesBtn" type="button" class="link-btn">Reset defaults</button>
+            </div>
+            <textarea id="templatesInput" rows="4"></textarea>
+            <span class="hint">
+              Placeholders: <code>{n}</code> number · <code>{unit}</code> min/mins · <code>{name}</code> · <code>{emoji}</code>
+            </span>
+          </div>
+
+          <div class="field">
+            <label for="milestonesInput">Milestone overrides (minute: message)</label>
+            <textarea id="milestonesInput" rows="2" placeholder="60: One hour left!! {emoji}"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="emojisInput">Emojis (space-separated)</label>
+            <input id="emojisInput" type="text" />
+          </div>
+
+          <div class="preview-card">
+            <div class="preview-header">
+              <span>Sample preview</span>
+              <span class="hint">Live rendered</span>
+            </div>
+            <ul id="previewList" class="preview-list"></ul>
+          </div>
+        </section>
+
+        <!-- LOG PANEL -->
+        <section id="panel-log" class="panel" role="tabpanel">
+          <div class="log-toolbar">
+            <span id="logSummary" class="hint">No activity yet</span>
+            <button id="clearLogBtn" type="button" class="link-btn">Clear log</button>
+          </div>
+          <ul id="logList" class="log-list"></ul>
+        </section>
+      </main>
+    </div>
+
+    <script src="shared.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
